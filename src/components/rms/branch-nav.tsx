@@ -56,7 +56,11 @@ export function BranchNav({ branchSlug }: { branchSlug: string }) {
       </Link>
       <button
         type="button"
-        onClick={() => signOut({ callbackUrl: `/${branchSlug}/login` })}
+        onClick={() =>
+          void signOut({ redirect: false }).then(() => {
+            window.location.assign(`/${branchSlug}/login`);
+          })
+        }
         className="ml-auto rounded-xl border border-red-500/30 bg-red-950/30 px-3 py-2 text-xs font-medium text-red-200 sm:text-sm"
       >
         Sign out

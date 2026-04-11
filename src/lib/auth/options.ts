@@ -1,5 +1,15 @@
 import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
+
+// NextAuth uses NEXTAUTH_URL for absolute redirects unless the host is trusted
+// (see next-auth/utils/detect-origin). On Railway, trust X-Forwarded-* from the
+// proxy when NEXTAUTH_URL is unset or still points at localhost.
+if (process.env.NODE_ENV === "production") {
+  const u = process.env.NEXTAUTH_URL ?? "";
+  if (!u || /localhost|127\.0\.0\.1/i.test(u)) {
+    process.env.AUTH_TRUST_HOST ??= "true";
+  }
+}
 import bcrypt from "bcryptjs";
 import { connectDb } from "@/lib/db";
 import { UserModel } from "@/lib/models/User";
