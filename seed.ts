@@ -106,15 +106,29 @@ async function seed() {
 
   await mongoose.connect(MONGODB_URI, { dbName: "myra_rms" });
 
+  await BranchModel.deleteMany({ slug: { $in: ["chirala", "bapatla"] } });
+
   const branchDocs = await BranchModel.findOneAndUpdate(
-    { slug: "chirala" },
-    { name: "Myra Chirala", slug: "chirala", location: "Chirala", tableCount: 7, gst: 5 },
+    { slug: "myra-branch-1" },
+    {
+      name: "Myra Branch 1",
+      slug: "myra-branch-1",
+      location: "Myra Branch 1",
+      tableCount: 7,
+      gst: 5,
+    },
     { upsert: true, new: true },
   );
 
   const secondBranch = await BranchModel.findOneAndUpdate(
-    { slug: "bapatla" },
-    { name: "Myra Bapatla", slug: "bapatla", location: "Bapatla", tableCount: 7, gst: 5 },
+    { slug: "myra-branch-2" },
+    {
+      name: "Myra Branch 2",
+      slug: "myra-branch-2",
+      location: "Myra Branch 2",
+      tableCount: 7,
+      gst: 5,
+    },
     { upsert: true, new: true },
   );
 
@@ -133,39 +147,39 @@ async function seed() {
   await UserModel.create([
     { username: "superadmin", password: hash, role: "SUPER_ADMIN" },
     {
-      username: "chirala_admin",
+      username: "branch1_admin",
       password: hash,
       role: "BRANCH_ADMIN",
       branchId: branchDocs._id,
     },
     {
-      username: "bapatla_admin",
+      username: "branch2_admin",
       password: hash,
       role: "BRANCH_ADMIN",
       branchId: secondBranch._id,
     },
     {
-      username: "chirala_waiter",
+      username: "branch1_waiter",
       password: hash,
       role: "WAITER",
       branchId: branchDocs._id,
       assignedTables: tablesAll,
     },
     {
-      username: "bapatla_waiter",
+      username: "branch2_waiter",
       password: hash,
       role: "WAITER",
       branchId: secondBranch._id,
       assignedTables: tablesAll,
     },
     {
-      username: "chirala_kitchen",
+      username: "branch1_kitchen",
       password: hash,
       role: "KITCHEN",
       branchId: branchDocs._id,
     },
     {
-      username: "bapatla_kitchen",
+      username: "branch2_kitchen",
       password: hash,
       role: "KITCHEN",
       branchId: secondBranch._id,
@@ -173,7 +187,9 @@ async function seed() {
   ]);
 
   console.log(`Seeded ${baseMenu.length} menu items for each branch.`);
-  console.log(`Seeded users (password: ${defaultPassword}): superadmin, chirala_admin, bapatla_admin, …`);
+  console.log(
+    `Seeded users (password: ${defaultPassword}): superadmin, branch1_admin, branch2_admin, branch1_waiter, …`,
+  );
   await mongoose.disconnect();
 }
 

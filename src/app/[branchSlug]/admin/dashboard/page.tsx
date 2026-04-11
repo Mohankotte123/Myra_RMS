@@ -27,7 +27,7 @@ export default async function BranchAdminDashboardPage({
         <p className="text-xs font-semibold uppercase tracking-widest text-amber-400/80">Branch admin</p>
         <h1 className="mt-1 text-2xl font-semibold text-amber-50">{branch.name}</h1>
         <p className="mt-1 text-sm text-stone-400">
-          P&amp;L snapshot · {params.branchSlug} · {session?.user?.name}
+          P&amp;L snapshot · {branch.name} · {session?.user?.name}
         </p>
       </header>
 

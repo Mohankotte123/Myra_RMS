@@ -4,6 +4,7 @@ import { connectDb } from "@/lib/db";
 import { getBranchBySlug } from "@/lib/api/branch";
 import { OrderModel } from "@/lib/models/Order";
 import { serializeOrderSession } from "@/lib/order-session-utils";
+import { BillHeader } from "@/components/rms/bill-header";
 import { PrintButton } from "@/components/rms/print-button";
 
 export const dynamic = "force-dynamic";
@@ -37,10 +38,12 @@ export default async function InvoicePage({
           </Link>
           <PrintButton />
         </div>
-        <article className="rounded-2xl border border-amber-500/25 bg-stone-900/90 p-8 shadow-2xl">
-          <h1 className="text-2xl font-semibold tracking-wide text-amber-50">{branch.name}</h1>
-          <p className="text-sm text-stone-400">{branch.location}</p>
-          <div className="my-6 h-px bg-gradient-to-r from-transparent via-amber-500/40 to-transparent" />
+        <article className="rounded-2xl border border-amber-500/25 bg-stone-900/90 p-8 shadow-2xl print:border-stone-300 print:bg-white print:shadow-none">
+          <BillHeader />
+          <p className="mt-4 text-center text-sm font-medium text-stone-300 print:text-stone-700">
+            Outlet · {branch.name}
+          </p>
+          <div className="my-6 h-px bg-gradient-to-r from-transparent via-amber-500/40 to-transparent print:via-stone-300" />
           <div className="flex justify-between text-sm text-stone-300">
             <p>Invoice #{session._id.slice(-6).toUpperCase()}</p>
             <p>Table {session.tableNumber}</p>
