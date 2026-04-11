@@ -33,7 +33,9 @@ export const authOptions: NextAuthOptions = {
 
         const mode = credentials.mode || "branch";
         const username = credentials.username.trim().toLowerCase();
-        const user = await UserModel.findOne({ username }).lean();
+        const user = await UserModel.findOne({ username })
+          .select("username password role branchId assignedTables")
+          .lean();
         if (!user) return null;
         const ok = await bcrypt.compare(credentials.password, user.password);
         if (!ok) return null;

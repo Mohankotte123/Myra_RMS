@@ -9,6 +9,7 @@ import { OrderModel } from "@/lib/models/Order";
 import { serializeOrderSession } from "@/lib/order-session-utils";
 import { serializeOrdersWithWaiterNames } from "@/lib/api/order-serialize";
 import { publishBranchOrderEvent } from "@/lib/realtime/branch-order-events";
+import { ORDER_SESSION_API_SELECT } from "@/lib/constants/order-session-fields";
 import type { UserRole } from "@/types";
 
 type OrderLean = Parameters<typeof serializeOrderSession>[0];
@@ -35,7 +36,10 @@ export async function handleOrdersGet(branchSlug: string) {
     filter.tableNumber = { $in: session.user.assignedTables };
   }
 
-  const docs = await OrderModel.find(filter).sort({ updatedAt: -1 }).lean();
+  const docs = await OrderModel.find(filter)
+    .select(ORDER_SESSION_API_SELECT)
+    .sort({ updatedAt: -1 })
+    .lean();
   const listMode = role === "KITCHEN" || role === "WAITER" ? "list" : "full";
   const payload = await serializeOrdersWithWaiterNames(docs as OrderLean[], listMode);
   return NextResponse.json(payload);
@@ -71,7 +75,7 @@ export async function handleOrdersPost(branchSlug: string, body: { tableNumber?:
     branchId: branch._id,
     tableNumber,
     isPaid: false,
-  });
+  }).select(ORDER_SESSION_API_SELECT);
 
   if (existing) {
     const ownerMatches = existing.waiterId.equals(waiterId);
@@ -96,7 +100,7 @@ export async function handleOrdersPost(branchSlug: string, body: { tableNumber?:
       kitchenStatus: "PENDING",
     });
     await existing.save();
-    const fresh = await OrderModel.findById(existing._id).lean();
+    const fresh = await OrderModel.findById(existing._id).select(ORDER_SESSION_API_SELECT).lean();
     const [out] = await serializeOrdersWithWaiterNames([fresh as OrderLean], "list");
     publishBranchOrderEvent(String(branch._id));
     return NextResponse.json(out);
@@ -109,7 +113,7 @@ export async function handleOrdersPost(branchSlug: string, body: { tableNumber?:
     isPaid: false,
     rounds: [{ items, kitchenStatus: "PENDING" }],
   });
-  const lean = await OrderModel.findById(created._id).lean();
+  const lean = await OrderModel.findById(created._id).select(ORDER_SESSION_API_SELECT).lean();
   const [createdOut] = await serializeOrdersWithWaiterNames([lean as OrderLean], "list");
   publishBranchOrderEvent(String(branch._id));
   return NextResponse.json(createdOut, {

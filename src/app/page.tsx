@@ -7,7 +7,10 @@ export const dynamic = "force-dynamic";
 
 export default async function Home() {
   await connectDb();
-  const branches = await BranchModel.find().sort({ name: 1 }).lean();
+  const branches = await BranchModel.find()
+    .select("name slug location gst logo tableCount")
+    .sort({ name: 1 })
+    .lean();
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-stone-950 via-stone-900 to-amber-950/30 p-6">

@@ -6,13 +6,17 @@ import {
   requireSession,
 } from "@/lib/auth/guards";
 import { getBranchBySlug } from "@/lib/api/branch";
+import { connectDb } from "@/lib/db";
 import { OrderModel } from "@/lib/models/Order";
 import { serializeOrdersWithWaiterNames } from "@/lib/api/order-serialize";
 import { publishBranchOrderEvent } from "@/lib/realtime/branch-order-events";
 import { serializeOrderSession } from "@/lib/order-session-utils";
+import { ORDER_SESSION_API_SELECT } from "@/lib/constants/order-session-fields";
 import type { KitchenRoundStatus, UserRole } from "@/types";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+export const preferredRegion = "bom1";
 
 const ALLOWED: KitchenRoundStatus[] = ["PENDING", "COOKING", "READY", "SERVED"];
 
@@ -20,6 +24,7 @@ export async function PATCH(
   req: Request,
   { params }: { params: { branchSlug: string; orderId: string; roundId: string } },
 ) {
+  await connectDb();
   const session = await requireSession();
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const role = session.user.role as UserRole;
@@ -49,7 +54,7 @@ export async function PATCH(
     return NextResponse.json({ error: "Session or round not found." }, { status: 404 });
   }
 
-  const fresh = await OrderModel.findById(oid).lean();
+  const fresh = await OrderModel.findById(oid).select(ORDER_SESSION_API_SELECT).lean();
   if (!fresh) return NextResponse.json({ error: "Not found." }, { status: 404 });
   const [out] = await serializeOrdersWithWaiterNames(
     [fresh as Parameters<typeof serializeOrderSession>[0]],

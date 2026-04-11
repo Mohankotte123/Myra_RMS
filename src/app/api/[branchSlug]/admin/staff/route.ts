@@ -2,10 +2,13 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { canAccessBranch, canManageStaff, requireSession } from "@/lib/auth/guards";
 import { getBranchBySlug } from "@/lib/api/branch";
+import { connectDb } from "@/lib/db";
 import { UserModel } from "@/lib/models/User";
 import type { UserRole } from "@/types";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+export const preferredRegion = "bom1";
 
 const STAFF_ROLES = ["WAITER", "KITCHEN"] as const;
 
@@ -13,6 +16,7 @@ export async function GET(
   _req: Request,
   { params }: { params: { branchSlug: string } },
 ) {
+  await connectDb();
   const session = await requireSession();
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const role = session.user.role as UserRole;
@@ -46,6 +50,7 @@ export async function POST(
   req: Request,
   { params }: { params: { branchSlug: string } },
 ) {
+  await connectDb();
   const session = await requireSession();
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const role = session.user.role as UserRole;

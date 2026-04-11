@@ -12,7 +12,7 @@ export async function serializeOrdersWithWaiterNames(
   if (!docs.length) return [];
   const ids = [...new Set(docs.map((d) => String(d.waiterId)))];
   const users = await UserModel.find({ _id: { $in: ids.map((id) => new Types.ObjectId(id)) } })
-    .select("username")
+    .select("_id username")
     .lean();
   const map: Record<string, string> = Object.fromEntries(
     users.map((u) => [String(u._id), String((u as { username: string }).username)]),

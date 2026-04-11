@@ -8,6 +8,7 @@ import type { UserRole } from "@/types";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+export const preferredRegion = "bom1";
 
 const STREAM_ROLES: UserRole[] = ["KITCHEN", "WAITER", "BRANCH_ADMIN", "SUPER_ADMIN"];
 

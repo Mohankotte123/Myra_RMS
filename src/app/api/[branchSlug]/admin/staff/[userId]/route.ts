@@ -3,10 +3,13 @@ import bcrypt from "bcryptjs";
 import { Types } from "mongoose";
 import { canAccessBranch, canManageStaff, requireSession } from "@/lib/auth/guards";
 import { getBranchBySlug } from "@/lib/api/branch";
+import { connectDb } from "@/lib/db";
 import { UserModel } from "@/lib/models/User";
 import type { UserRole } from "@/types";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+export const preferredRegion = "bom1";
 
 export async function PATCH(
   req: Request,
@@ -27,7 +30,7 @@ export async function PATCH(
     _id: new Types.ObjectId(params.userId),
     branchId: branch._id,
     role: { $in: ["WAITER", "KITCHEN"] },
-  });
+  }).select("username password role assignedTables branchId");
   if (!user) return NextResponse.json({ error: "User not found." }, { status: 404 });
 
   if (body.username) user.username = String(body.username).trim().toLowerCase();
@@ -58,6 +61,7 @@ export async function DELETE(
   _req: Request,
   { params }: { params: { branchSlug: string; userId: string } },
 ) {
+  await connectDb();
   const session = await requireSession();
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const role = session.user.role as UserRole;
