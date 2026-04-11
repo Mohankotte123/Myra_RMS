@@ -7,13 +7,6 @@ export type Category =
   | "Drinks"
   | "Soups";
 
-export type OrderStatus =
-  | "PENDING"
-  | "COOKING"
-  | "READY"
-  | "SERVED"
-  | "PAID";
-
 export type BranchMeta = {
   _id: string;
   name: string;
@@ -39,15 +32,3 @@ export type OrderItem = {
   qty: number;
 };
 
-export type Order = {
-  _id: string;
-  tableNumber: number;
-  items: OrderItem[];
-  status: OrderStatus;
-  subTotal: number;
-  tax: number;
-  total: number;
-  branchId: string;
-  createdAt: string;
-  updatedAt: string;
-};

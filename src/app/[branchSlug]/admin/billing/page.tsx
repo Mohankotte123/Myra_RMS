@@ -1,6 +1,7 @@
 import { connectDb } from "@/lib/db";
 import { getBranchBySlug } from "@/lib/api/branch";
 import { OrderModel } from "@/lib/models/Order";
+import { serializeOrderSession } from "@/lib/order-session-utils";
 import { BillingManager } from "@/components/rms/billing-manager";
 import { BranchNav } from "@/components/rms/branch-nav";
 
@@ -11,34 +12,26 @@ export default async function BillingPage({ params }: { params: { branchSlug: st
   const branch = await getBranchBySlug(params.branchSlug);
   if (!branch) return null;
 
-  const openOrders = await OrderModel.find({
+  const openSessions = await OrderModel.find({
     branchId: branch._id,
-    status: { $in: ["READY", "SERVED"] },
+    isPaid: false,
   })
     .sort({ updatedAt: -1 })
     .lean();
 
+  const initialSessions = openSessions.map((d) =>
+    serializeOrderSession(d as Parameters<typeof serializeOrderSession>[0]),
+  );
+
   return (
-    <div className="mx-auto max-w-3xl p-4">
-      <BranchNav branchSlug={params.branchSlug} />
-      <h1 className="text-xl font-semibold">Billing - {branch.name}</h1>
-      <p className="text-sm text-muted-foreground">GST is auto-applied at 5%</p>
-      <div className="mt-4">
-        <BillingManager
-          branchSlug={params.branchSlug}
-          initialOrders={openOrders.map((o) => ({
-            _id: String(o._id),
-            tableNumber: o.tableNumber,
-            items: o.items,
-            status: o.status,
-            subTotal: o.subTotal,
-            tax: o.tax,
-            total: o.total,
-            branchId: String(o.branchId),
-            createdAt: o.createdAt.toISOString(),
-            updatedAt: o.updatedAt.toISOString(),
-          }))}
-        />
+    <div className="min-h-screen p-4 pb-12">
+      <div className="mx-auto max-w-3xl space-y-6">
+        <BranchNav branchSlug={params.branchSlug} />
+        <header className="rounded-2xl border border-amber-500/20 bg-stone-900/80 p-6 shadow-xl backdrop-blur-sm">
+          <h1 className="text-2xl font-semibold text-amber-50">Billing · {branch.name}</h1>
+          <p className="mt-1 text-sm text-stone-400">One bill per table session · all rounds · 5% GST</p>
+        </header>
+        <BillingManager branchSlug={params.branchSlug} initialSessions={initialSessions} />
       </div>
     </div>
   );

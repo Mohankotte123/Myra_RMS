@@ -1,19 +1,15 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { signOut } from "next-auth/react";
 
 export function SuperAdminLogout() {
-  const router = useRouter();
-
-  async function logout() {
-    await fetch("/api/super-admin/logout", { method: "POST" });
-    router.push("/super-admin/login");
-    router.refresh();
-  }
-
   return (
-    <button onClick={logout} className="rounded border bg-white px-3 py-1 text-sm">
-      Logout
+    <button
+      type="button"
+      onClick={() => signOut({ callbackUrl: "/super-admin/login" })}
+      className="rounded-xl border border-red-500/40 bg-red-950/40 px-4 py-2 text-sm font-medium text-red-200"
+    >
+      Sign out
     </button>
   );
 }

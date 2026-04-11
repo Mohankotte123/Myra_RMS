@@ -1,7 +1,10 @@
 import mongoose from "mongoose";
 import dotenv from "dotenv";
+import bcrypt from "bcryptjs";
 import { BranchModel } from "@/lib/models/Branch";
 import { MenuModel } from "@/lib/models/Menu";
+import { UserModel } from "@/lib/models/User";
+import { OrderModel } from "@/lib/models/Order";
 import type { Category } from "@/types/rms";
 
 dotenv.config({ path: ".env.local" });
@@ -120,7 +123,57 @@ async function seed() {
     await MenuModel.insertMany(baseMenu.map((item) => ({ ...item, branchId: branch._id })));
   }
 
+  await OrderModel.deleteMany({});
+  await UserModel.deleteMany({});
+
+  const defaultPassword = process.env.SEED_USER_PASSWORD || "changeme123";
+  const hash = await bcrypt.hash(defaultPassword, 10);
+  const tablesAll = [1, 2, 3, 4, 5, 6, 7];
+
+  await UserModel.create([
+    { username: "superadmin", password: hash, role: "SUPER_ADMIN" },
+    {
+      username: "chirala_admin",
+      password: hash,
+      role: "BRANCH_ADMIN",
+      branchId: branchDocs._id,
+    },
+    {
+      username: "bapatla_admin",
+      password: hash,
+      role: "BRANCH_ADMIN",
+      branchId: secondBranch._id,
+    },
+    {
+      username: "chirala_waiter",
+      password: hash,
+      role: "WAITER",
+      branchId: branchDocs._id,
+      assignedTables: tablesAll,
+    },
+    {
+      username: "bapatla_waiter",
+      password: hash,
+      role: "WAITER",
+      branchId: secondBranch._id,
+      assignedTables: tablesAll,
+    },
+    {
+      username: "chirala_kitchen",
+      password: hash,
+      role: "KITCHEN",
+      branchId: branchDocs._id,
+    },
+    {
+      username: "bapatla_kitchen",
+      password: hash,
+      role: "KITCHEN",
+      branchId: secondBranch._id,
+    },
+  ]);
+
   console.log(`Seeded ${baseMenu.length} menu items for each branch.`);
+  console.log(`Seeded users (password: ${defaultPassword}): superadmin, chirala_admin, bapatla_admin, …`);
   await mongoose.disconnect();
 }
 

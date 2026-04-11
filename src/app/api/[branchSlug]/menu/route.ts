@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { connectDb } from "@/lib/db";
 import { getBranchBySlug } from "@/lib/api/branch";
-import { MenuModel } from "@/lib/models/Menu";
+import { getMenuLeanForBranch } from "@/lib/api/menu-cached";
 
 export const dynamic = "force-dynamic";
 
@@ -9,10 +8,13 @@ export async function GET(
   _req: Request,
   { params }: { params: { branchSlug: string } },
 ) {
-  await connectDb();
   const branch = await getBranchBySlug(params.branchSlug);
   if (!branch) return NextResponse.json({ error: "Branch not found." }, { status: 404 });
 
-  const menu = await MenuModel.find({ branchId: branch._id }).sort({ category: 1, name: 1 }).lean();
-  return NextResponse.json(menu);
+  const menu = await getMenuLeanForBranch(String(branch._id));
+  return NextResponse.json(menu, {
+    headers: {
+      "Cache-Control": "private, max-age=60, stale-while-revalidate=120",
+    },
+  });
 }

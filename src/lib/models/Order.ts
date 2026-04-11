@@ -1,5 +1,4 @@
 import { Schema, Types, model, models } from "mongoose";
-import { GST_RATE } from "@/lib/constants";
 
 const OrderItemSchema = new Schema(
   {
@@ -10,34 +9,36 @@ const OrderItemSchema = new Schema(
   { _id: false },
 );
 
-const OrderSchema = new Schema(
+const RoundSchema = new Schema(
   {
-    tableNumber: { type: Number, required: true, min: 1, max: 7, index: true },
     items: { type: [OrderItemSchema], required: true },
-    status: {
+    kitchenStatus: {
       type: String,
-      enum: ["PENDING", "COOKING", "READY", "SERVED", "PAID"],
+      enum: ["PENDING", "COOKING", "READY", "SERVED"],
       default: "PENDING",
-      index: true,
     },
-    subTotal: { type: Number, required: true },
-    tax: { type: Number, required: true },
-    total: { type: Number, required: true },
-    branchId: { type: Types.ObjectId, ref: "Branch", required: true, index: true },
   },
   { timestamps: true },
 );
 
-OrderSchema.pre("validate", function setTotals() {
-  const subTotal = (this.items || []).reduce(
-    (acc: number, item: { qty: number; price: number }) => acc + item.qty * item.price,
-    0,
-  );
-  this.subTotal = subTotal;
-  this.tax = Number((subTotal * GST_RATE).toFixed(2));
-  this.total = Number((subTotal + this.tax).toFixed(2));
-});
+/** One active dining session per table: multiple kitchen rounds, single bill when paid. */
+const OrderSessionSchema = new Schema(
+  {
+    tableNumber: { type: Number, required: true, min: 1, max: 99, index: true },
+    branchId: { type: Types.ObjectId, ref: "Branch", required: true, index: true },
+    waiterId: { type: Types.ObjectId, ref: "User", required: true, index: true },
+    rounds: { type: [RoundSchema], default: [] },
+    isPaid: { type: Boolean, default: false, index: true },
+  },
+  { timestamps: true },
+);
 
-OrderSchema.index({ branchId: 1, createdAt: -1 });
+OrderSessionSchema.index({ branchId: 1, isPaid: 1, updatedAt: -1 });
+OrderSessionSchema.index({ branchId: 1, isPaid: 1, tableNumber: 1 });
+OrderSessionSchema.index({ branchId: 1, createdAt: -1 });
+OrderSessionSchema.index(
+  { branchId: 1, tableNumber: 1 },
+  { unique: true, partialFilterExpression: { isPaid: false } },
+);
 
-export const OrderModel = models.Order || model("Order", OrderSchema);
+export const OrderModel = models.OrderSession || model("OrderSession", OrderSessionSchema);

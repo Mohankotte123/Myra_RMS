@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { connectDb } from "@/lib/db";
 import { getBranchBySlug } from "@/lib/api/branch";
 import { OrderModel } from "@/lib/models/Order";
+import { serializeOrderSession } from "@/lib/order-session-utils";
 import { PrintButton } from "@/components/rms/print-button";
 
 export const dynamic = "force-dynamic";
@@ -16,55 +17,64 @@ export default async function InvoicePage({
   const branch = await getBranchBySlug(params.branchSlug);
   if (!branch) notFound();
 
-  const order = await OrderModel.findOne({
+  const doc = await OrderModel.findOne({
     _id: params.orderId,
     branchId: branch._id,
   }).lean();
-  if (!order) notFound();
+  if (!doc) notFound();
+
+  const session = serializeOrderSession(doc as Parameters<typeof serializeOrderSession>[0]);
 
   return (
-    <div className="mx-auto max-w-2xl p-6">
-      <div className="mb-4 flex items-center justify-between print:hidden">
-        <Link href={`/${params.branchSlug}/admin/billing`} className="rounded border px-3 py-1 text-sm">
-          Back
-        </Link>
-        <PrintButton />
-      </div>
-      <article className="rounded-xl border bg-white p-6">
-        <h1 className="text-2xl font-semibold">{branch.name}</h1>
-        <p className="text-sm text-muted-foreground">{branch.location}</p>
-        <hr className="my-4" />
-        <div className="flex justify-between text-sm">
-          <p>Invoice: #{String(order._id).slice(-6).toUpperCase()}</p>
-          <p>Table: {order.tableNumber}</p>
+    <div className="min-h-screen bg-gradient-to-b from-stone-950 to-stone-900 p-6">
+      <div className="mx-auto max-w-2xl">
+        <div className="mb-6 flex items-center justify-between print:hidden">
+          <Link
+            href={`/${params.branchSlug}/admin/billing`}
+            className="rounded-xl border border-amber-500/30 px-4 py-2 text-sm text-amber-100"
+          >
+            Back
+          </Link>
+          <PrintButton />
         </div>
-        <p className="mt-1 text-sm">Date: {new Date(order.createdAt).toLocaleString()}</p>
-        <div className="mt-4 space-y-2">
-          {order.items.map((item: { name: string; qty: number; price: number }, idx: number) => (
-            <div key={`${item.name}-${idx}`} className="flex justify-between text-sm">
-              <p>
-                {item.name} x {item.qty}
-              </p>
-              <p>Rs. {(item.qty * item.price).toFixed(2)}</p>
+        <article className="rounded-2xl border border-amber-500/25 bg-stone-900/90 p-8 shadow-2xl">
+          <h1 className="text-2xl font-semibold tracking-wide text-amber-50">{branch.name}</h1>
+          <p className="text-sm text-stone-400">{branch.location}</p>
+          <div className="my-6 h-px bg-gradient-to-r from-transparent via-amber-500/40 to-transparent" />
+          <div className="flex justify-between text-sm text-stone-300">
+            <p>Invoice #{session._id.slice(-6).toUpperCase()}</p>
+            <p>Table {session.tableNumber}</p>
+          </div>
+          <p className="mt-2 text-sm text-stone-400">
+            {new Date(session.createdAt).toLocaleString()}
+          </p>
+          <div className="mt-6 space-y-2">
+            {(session.aggregatedItems ?? []).map((item, idx) => (
+              <div key={`${item.name}-${idx}`} className="flex justify-between text-sm text-stone-200">
+                <p>
+                  {item.name} × {item.qty}
+                </p>
+                <p>Rs. {(item.qty * item.price).toFixed(2)}</p>
+              </div>
+            ))}
+          </div>
+          <div className="my-6 h-px bg-gradient-to-r from-transparent via-amber-500/40 to-transparent" />
+          <div className="space-y-2 text-sm text-stone-300">
+            <div className="flex justify-between">
+              <span>Sub total</span>
+              <span>Rs. {(session.subTotal ?? 0).toFixed(2)}</span>
             </div>
-          ))}
-        </div>
-        <hr className="my-4" />
-        <div className="space-y-1 text-sm">
-          <div className="flex justify-between">
-            <span>Sub Total</span>
-            <span>Rs. {order.subTotal.toFixed(2)}</span>
+            <div className="flex justify-between">
+              <span>GST (5%)</span>
+              <span>Rs. {(session.tax ?? 0).toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between border-t border-amber-500/20 pt-3 text-lg font-semibold text-amber-50">
+              <span>Total</span>
+              <span>Rs. {(session.total ?? 0).toFixed(2)}</span>
+            </div>
           </div>
-          <div className="flex justify-between">
-            <span>GST (5%)</span>
-            <span>Rs. {order.tax.toFixed(2)}</span>
-          </div>
-          <div className="flex justify-between text-base font-semibold">
-            <span>Total</span>
-            <span>Rs. {order.total.toFixed(2)}</span>
-          </div>
-        </div>
-      </article>
+        </article>
+      </div>
     </div>
   );
 }
