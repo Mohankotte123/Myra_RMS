@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Building2, Sparkles } from "lucide-react";
 import { connectDb } from "@/lib/db";
 import { BranchModel } from "@/lib/models/Branch";
-import { SpeedInsights } from "@vercel/speed-insights/next"
+
 
 export const dynamic = "force-dynamic";
 
