@@ -63,6 +63,8 @@ export function WaiterDashboard({
   const [selectedTable, setSelectedTable] = useState<number | null>(null);
   const [category, setCategory] = useState(CATEGORY_ORDER[0]);
   const [query, setQuery] = useState("");
+  /** Fuse is built only after the user focuses search or types — avoids indexing cost on initial load. */
+  const [fuseSearchEnabled, setFuseSearchEnabled] = useState(false);
   const [sessions, setSessions] = useState(activeSessions);
   const [pollError, setPollError] = useState("");
   const [isPending, startTransition] = useTransition();
@@ -80,17 +82,22 @@ export function WaiterDashboard({
     },
   );
 
-  const fuse = useMemo(
-    () =>
-      new Fuse(menuItems, {
-        keys: ["name", "category"],
-        threshold: 0.32,
-      }),
-    [menuItems],
-  );
+  const fuse = useMemo(() => {
+    if (!fuseSearchEnabled) return null;
+    return new Fuse(menuItems, {
+      keys: ["name", "category"],
+      threshold: 0.32,
+    });
+  }, [fuseSearchEnabled, menuItems]);
+
+  const activateMenuSearch = useCallback(() => {
+    setFuseSearchEnabled(true);
+  }, []);
 
   const filteredItems = useMemo(() => {
-    const source = query.trim() ? fuse.search(query).map((m) => m.item) : menuItems;
+    const q = query.trim();
+    const source =
+      q && fuse ? fuse.search(q).map((m) => m.item) : menuItems;
     return source.filter((item) => item.category === category);
   }, [query, category, menuItems, fuse]);
 
@@ -325,7 +332,11 @@ export function WaiterDashboard({
                   <input
                     placeholder="Search menu…"
                     value={query}
-                    onChange={(e) => setQuery(e.target.value)}
+                    onFocus={activateMenuSearch}
+                    onChange={(e) => {
+                      activateMenuSearch();
+                      setQuery(e.target.value);
+                    }}
                     className="w-full bg-transparent text-sm text-stone-100 outline-none placeholder:text-stone-500"
                   />
                 </div>
